@@ -125,7 +125,7 @@ def random_separable_state(dim_a, dim_b):
     basis_size = len(basis)
 
     weights = rng.uniform(0.0, 1.0, basis_size)
-    weights = np.float64(weights)
+    weights = weights.astype(np.float64)
     weights /= np.sum(weights)
 
     state = np.zeros_like(basis[0])
@@ -187,13 +187,13 @@ def separable_operator(operator_function, dim_a, dim_b, add=False):
     operator_a = operator_function(dim_a)
     operator_b = operator_function(dim_b)
 
-    if add:
+    if not add:
         operator = np.kron(operator_a, operator_b)
 
     operator_a = np.kron(operator_a, np.eye(dim_b, dtype=np.float64))
     operator_b = np.kron(np.eye(dim_a, dtype=np.float64), operator_b)
 
-    if not add:
+    if add:
         operator = operator_a + operator_b
 
     return operator, operator_a, operator_b
