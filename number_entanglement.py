@@ -5,12 +5,7 @@
 
 File calculating the mean number entanglement according to the dimension of the total
 Hilbert space. The system is bipartite, and so the number entanglement is calculated
-accross a wide range of separable density matrices. The number operators used to
-calculate each number entanglement are composed of two non-degenerate number operators
-acting on each subsystem independantly, but the combined number operator is degenerate
-(in fact, it is maximally so for two non-degenerate number operators). The goal here is
-to look at the upper bound of the mean number entanglement for non-degenerate number
-operators acting on each subspace.
+accross a wide range of separable density matrices.
 """
 
 
