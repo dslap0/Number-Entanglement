@@ -381,7 +381,7 @@ def plot_params(dims, ks, stds, suffix=""):
     @param dims: Array of int containing the dimensions of the system.
     @param ks: Array of floats containing the fitted k parameters of the chi
         distribution.
-    @param locs: Array of floats containing the standard deviation of the actual distribution.
+    @param stds: Array of floats containing the standard deviation of the actual distribution.
     @param suffix: Suffix to append to the figure name.
     """
     x_label = r"$d_A d_B$"
