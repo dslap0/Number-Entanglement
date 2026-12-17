@@ -1,5 +1,6 @@
 # Exclude compiled files
 __pycache__
+.venv
 
 # Exclude IDE files
 .vscode

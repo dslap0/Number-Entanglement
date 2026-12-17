@@ -29,9 +29,31 @@ def is_hermitian(matrix, dim):
     return right_dims and hermitian
 
 
+def is_positive_semi_definite(matrix):
+    """
+    Tests if the given matrix describes a positive semi-definite matrix of the right
+    dimensions.
+
+    @param matrix: 2D numpy array that should represent a positive semi-definite matrix.
+
+    @return: True if `matrix` describes a positive semi-definite matrix, false otherwise.
+    """
+    eigvals = np.linalg.eigvals(matrix)
+
+    condition = True
+
+    for eigval in eigvals:
+        re = np.real(eigval)
+        im = np.imag(eigval)
+        if not np.isclose(im, 0) or (re < 0 and not np.isclose(re, 0)):
+            condition = False
+
+    return condition
+
+
 def is_density_matrix(matrix, dim):
     """
-    Tests if the given matrix describes a density matrix of the right dimension.
+    Tests if the given matrix describes a density matrix of the right dimensions.
 
     @param matrix: 2D numpy array that should represent a density matrix of dimensions
         `dim` x `dim`.
@@ -41,9 +63,10 @@ def is_density_matrix(matrix, dim):
         false otherwise.
     """
     hermitian = is_hermitian(matrix, dim)
+    positive_semi_def = is_positive_semi_definite(matrix)
     trace_condition = np.isclose(np.trace(matrix), 1.0)
 
-    return hermitian and trace_condition
+    return hermitian and positive_semi_def and trace_condition
 
 
 def is_pure_state(matrix, dim):
@@ -123,84 +146,19 @@ def is_valid_projection(states, operator, dim):
 
 
 class TestNumberEntanglement(unittest.TestCase):
-    def test_ket_bra(self):
-        dim = 5
+    def test_random_state(self):
+        dim = 4
 
-        vector = rng.uniform(0.0, 1.0, (dim, 2))
-        vector = np.float64(vector)
-        vector = vector.view(np.complex128)
-        vector /= np.linalg.norm(vector)
+        state = random_state(dim)
 
-        outer = ket_bra(vector)
+        self.assertTrue(is_density_matrix(state, dim))
 
-        self.assertTrue(is_hermitian(outer, dim))
+    def test_random_operator(self):
+        dim = 4
 
-    def test_random_pure_state(self):
-        dim = 8
-
-        pure_state = random_pure_state(dim)
-
-        self.assertTrue(is_pure_state(pure_state, dim))
-
-    def test_separable_state_basis(self):
-        dim_a = 2
-        dim_b = 4
-
-        dim_total = dim_a * dim_b
-
-        basis = separable_state_basis(dim_a, dim_b)
-
-        self.assertEqual(len(basis), dim_total * dim_total)
-
-        for i, state in enumerate(basis):
-            self.assertTrue(is_product_of_pure_states(state, dim_a, dim_b))
-
-            for other_state in basis[:i]:
-                self.assertFalse(np.allclose(state, other_state))
-
-    def test_random_separable_state(self):
-        dim_a = 2
-        dim_b = 4
-        dim_total = dim_a * dim_b
-
-        state = random_separable_state(dim_a, dim_b)
-
-        # We should also check that the state is separable, but it is NP-hard to do so.
-        self.assertTrue(is_density_matrix(state, dim_total))
-
-    def test_number_operator(self):
-        dim = 3
-        operator = number_operator(dim)
-
-        non_zero_elements = np.count_nonzero(operator - np.diag(np.diagonal(operator)))
-        self.assertEqual(non_zero_elements, 0)
+        operator = operator_nxn(dim, 2)
 
         self.assertTrue(is_hermitian(operator, dim))
-
-    def test_qubit_number_operator(self):
-        n_qubits = 3
-        dim = 2**n_qubits
-        operator = qubit_number_operator(dim)
-
-        non_zero_elements = np.count_nonzero(operator - np.diag(np.diagonal(operator)))
-        self.assertEqual(non_zero_elements, 0)
-
-        self.assertTrue(is_hermitian(operator, dim))
-
-    def test_separable_operator(self):
-        dim_a = 2
-        dim_b = 4
-        dim_total = dim_a * dim_b
-
-        operator, operator_a, operator_b = separable_operator(
-            number_operator, dim_a, dim_b
-        )
-
-        self.assertTrue(is_hermitian(operator_a, dim_total))
-        self.assertTrue(is_hermitian(operator_b, dim_total))
-
-        # We should also check that the operator is separable, but it is NP-hard to do so.
-        self.assertTrue(is_hermitian(operator, dim_total))
 
     def test_find_charge_sectors(self):
         mat = np.array([[0, 0], [0, 0]])
@@ -214,66 +172,29 @@ class TestNumberEntanglement(unittest.TestCase):
 
     def test_project_states(self):
         n_states = 5
-        dim_a = 2
-        dim_b = 4
-        dim_total = dim_a * dim_b
+        dim = 4
 
-        states = [random_separable_state(dim_a, dim_b) for _ in range(n_states)]
+        states = [random_state(dim) for _ in range(n_states)]
 
-        operator = number_operator(dim_total)
+        operator = operator_nxn(dim, 2)
 
-        self.assertTrue(is_valid_projection(states, operator, dim_total))
-
-        operator, _, _ = separable_operator(number_operator, dim_a, dim_b)
-
-        self.assertTrue(is_valid_projection(states, operator, dim_total))
+        self.assertTrue(is_valid_projection(states, operator, dim))
 
     def test_von_neumann_entropy(self):
-        dim_a = 2
-        dim_b = 4
-        dim_total = dim_a * dim_b
+        dim = 4
 
-        pure_state = random_pure_state(dim_total)
-        entropy = von_neumann_entropy(pure_state)
-        self.assertTrue(np.isclose(entropy, 0.0))
-
-        max_mixed_state = np.eye(dim_total) / dim_total
-        entropy = von_neumann_entropy(max_mixed_state)
-        self.assertTrue(np.isclose(entropy, np.log(dim_total)))
-
-        state = random_separable_state(dim_a, dim_b)
+        state = random_state(dim)
         entropy = von_neumann_entropy(state)
-        self.assertGreaterEqual(entropy, 0.0)
-        self.assertLessEqual(entropy, np.log(dim_total))
+        self.assertTrue(np.isclose(entropy, 0.0))
+        self.assertLessEqual(entropy, np.log(dim))
 
-        unitary = unitary_group.rvs(dim_total)
+        max_mixed_state = np.eye(dim) / dim
+        entropy = von_neumann_entropy(max_mixed_state)
+        self.assertTrue(np.isclose(entropy, np.log(dim)))
+
+        unitary = unitary_group.rvs(dim)
         unitary_entropy = von_neumann_entropy(unitary @ state @ unitary.conj().T)
         self.assertTrue(np.isclose(entropy, unitary_entropy))
-
-    def test_numbers_entanglement(self):
-        n_states = 10
-        dim_a = 2
-        dim_b = 4
-
-        states = [random_separable_state(dim_a, dim_b) for _ in range(n_states)]
-
-        operator, operator_a, operator_b = separable_operator(
-            number_operator, dim_a, dim_b
-        )
-
-        projected_states = project_states(states, operator)
-
-        number_entanglement_list_a = numbers_entanglement(projected_states, operator_a)
-        number_entanglement_list_b = numbers_entanglement(projected_states, operator_b)
-
-        for number_entanglement_a, number_entanglement_b in zip(
-            number_entanglement_list_a, number_entanglement_list_b
-        ):
-            self.assertTrue(
-                number_entanglement_a > 0.0 or np.isclose(number_entanglement_a, 0.0)
-            )
-            self.assertTrue(np.isclose(number_entanglement_a, number_entanglement_b))
-            print(number_entanglement_a)
 
 
 if __name__ == "__main__":
