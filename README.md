@@ -26,7 +26,7 @@ pip install -r requirements.txt
 From the project root (where `number_entanglement.py` lives) run:
 
 ```powershell
-python number_entanglement.py
+python number_entanglement.py <options> <suboptions>
 ```
 
 This will generate PNG files in the current directory. Filenames include a
@@ -37,32 +37,13 @@ files are named like `hist_chi_D_<dim><suffix>` and summary plots are
 The code contained in `unit_test.py` is used to insure the code behaves correctly, so it
 should not be needed by the end user.
 
-**What to change between executions**
+The different values for <options> are:
+	- "asymmetry": To run the asymmetry calculations. This option has the following sub-
+	option:
+		- charge_sector: int representing the size of the different charge sectors.
+	- "number_entanglement": To run the number entanglement calculations. This option 
+	has the following sub-options:
+		- qubits: bool representing if we are operating on qubits.
+		- add: bool representing if we want to do an addition or a direct matrix 
+		multiplication to construct the operators.
 
-- Random seed / reproducibility:
-	- Edit the RNG definition at [number_entanglement.py](number_entanglement.py#L30)
-		(line 30). By default it uses an OS-seeded generator.
-
-- Main run parameters (change these to alter what the script computes):
-	- `N_STATES` (number of random separable states to generate)
-	- `qubits` (True to use qubit-number operators, False for multilevel)
-	- `add` (True to use tensor-sum operator variant, False for tensor product operator)
-	- `dims_a` (array of subsystem dimensions to de computed)
-
-	The parameters are defined together in the `if __name__ == "__main__"` block
-	at [number_entanglement.py](number_entanglement.py#L406-L410). Example lines:
-
-```python
-N_STATES = 10000
-qubits = True
-add = False
-dims_a = np.array(list(range(1, 4)))
-dims_a = 2**dims_a
-```
-
-Change `N_STATES` to increase/decrease sample size (larger -> slower, smoother
-statistics). Modify `dims_a` to change which subsystem sizes are tested.
-
-**Outputs**
-- Histogram per dimension: `hist_chi_D_<dim><suffix>` (PNG)
-- Fitted parameter plots: `chi_k<suffix>` and `chi_std<suffix>` (PNG)

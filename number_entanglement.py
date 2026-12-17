@@ -523,9 +523,9 @@ if __name__ == "__main__":
     N_STATES = 10000
 
     if cmd_args[0] == "asymmetry":
+        charge_size = int(cmd_args[1])
         # Parameters
         dims = np.array([10, 100, 200, 300, 400, 500], dtype=np.int64)
-        charge_size = 2
         suffix = f"_{charge_size}x{charge_size}"
 
         means = np.empty_like(dims, dtype=np.float64)
